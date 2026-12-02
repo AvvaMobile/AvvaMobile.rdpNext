@@ -78,8 +78,9 @@ public sealed unsafe class RdpSession : IRdpSession
     }
 
     // Dosya yolları "file:///" satırlarına (text/uri-list, RFC 2483); dosya yoksa null.
+    // Klasör yolu "/" ile biterse FreeRDP boş liste üretir, sondaki ayraç kırpılır.
     internal static string? UriList(IReadOnlyList<string> files) =>
-        files.Count == 0 ? null : string.Concat(files.Select(f => new Uri(f).AbsoluteUri + "\r\n"));
+        files.Count == 0 ? null : string.Concat(files.Select(f => new Uri(Path.TrimEndingDirectorySeparator(f)).AbsoluteUri + "\r\n"));
 
     public void Resize(int width, int height) => _requests.Enqueue(ctx => NativeMethods.Resize(ctx, width, height));
 

@@ -9,5 +9,9 @@ public class UriListTests
             RdpSession.UriList(["/Users/murat/A B.txt", "/tmp/örnek ğ.pdf"]));
 
     [Fact]
+    public void FolderTrailingSlashIsTrimmed() =>
+        Assert.Equal("file:///Users/murat/Klasor\r\n", RdpSession.UriList(["/Users/murat/Klasor/"]));
+
+    [Fact]
     public void NoFilesGivesNull() => Assert.Null(RdpSession.UriList([]));
 }
