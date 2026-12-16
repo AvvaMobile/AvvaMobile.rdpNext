@@ -51,6 +51,9 @@ RN_API int rn_pump(rdpContext* ctx, int timeout_ms);
 /* Sunucunun bildirdiği kopma sebebi (ERRINFO_*). */
 RN_API uint32_t rn_end_reason(rdpContext* ctx);
 RN_API uint32_t rn_last_error(rdpContext* ctx);
+/* Hata kodunun FreeRDP'deki adı (ERRCONNECT_...) ve açıklaması; sabit metindir, serbest bırakılmaz. */
+RN_API const char* rn_error_name(uint32_t code);
+RN_API const char* rn_error_text(uint32_t code);
 /* Başka iş parçacığından çağrılabilir: süren bağlanmayı ya da bekleyen pump'ı keser. */
 RN_API void rn_abort(rdpContext* ctx);
 RN_API void rn_mouse(rdpContext* ctx, uint16_t flags, uint16_t x, uint16_t y);

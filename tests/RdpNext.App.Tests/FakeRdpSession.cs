@@ -35,7 +35,7 @@ public sealed class FakeRdpSession : IRdpSession
 
     public event Action<RdpFrame>? Frame;
 
-    public event Action<RdpEndReason, string?>? Ended;
+    public event Action<RdpEndReason, RdpError?>? Ended;
 
     public void Start(RdpConnectOptions options) => Starts.Add(options);
 
@@ -72,7 +72,7 @@ public sealed class FakeRdpSession : IRdpSession
 
     public void RaiseConnected() => Connected?.Invoke();
 
-    public void RaiseEnded(RdpEndReason reason) => Ended?.Invoke(reason, null);
+    public void RaiseEnded(RdpEndReason reason, RdpError? error = null) => Ended?.Invoke(reason, error);
 
     public unsafe void RaiseFrame(byte[] bgra, int width, int height)
     {

@@ -90,7 +90,7 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
         _lastSignIn = (username, password, domain);
         session.VerifyCertificate = certificate => AskCertificate(session, certificate);
         session.Connected += () => OnUi(session, OnConnected);
-        session.Ended += (reason, _) => OnUi(session, () => Ended(reason));
+        session.Ended += (reason, error) => OnUi(session, () => Ended(reason, error));
         session.Frame += Screen.CopyFrame;
         session.PointerChanged += pointer => OnUi(session, () => Pointer = pointer);
         session.RemoteClipboardText += text => OnUi(session, () => RemoteClipboardText?.Invoke(text));
@@ -108,7 +108,7 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
             ViewSizeChanged(_size.Width, _size.Height);
     }
 
-    private void Ended(RdpEndReason reason)
+    private void Ended(RdpEndReason reason, RdpError? error)
     {
         if (reason == RdpEndReason.CertificateRejected)
             RequestClose();
@@ -117,7 +117,8 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
         else if (reason == RdpEndReason.UserLogoff)
             RequestClose();
         else
-            ShowEnded(reason == RdpEndReason.ConnectFailed);
+            ShowEnded(reason == RdpEndReason.ConnectFailed, error is null ? null : RdpErrorText.Reason(error, Server.Host),
+                error is null ? null : RdpErrorText.Detail(error));
     }
 
     protected override void ReconnectCore()

@@ -214,6 +214,12 @@
   <Style Selector="StackPanel.session-state > TextBlock">
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
+  <!-- Bağlantı hatasının açıklaması ve teknik ayrıntısı. -->
+  <Style Selector="TextBlock.failure">
+    <Setter Property="MaxWidth" Value="440" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
   <!-- Dönen halka: bağlanırken oturum alanında ve ağaçta. -->
   <Style Selector="Arc.spinner">
     <Setter Property="HorizontalAlignment" Value="Center" />

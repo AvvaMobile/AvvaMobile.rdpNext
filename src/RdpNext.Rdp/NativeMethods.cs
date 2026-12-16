@@ -46,6 +46,12 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "rn_last_error")]
     public static partial uint LastError(IntPtr ctx);
 
+    [LibraryImport(Library, EntryPoint = "rn_error_name")]
+    public static partial IntPtr ErrorName(uint code);
+
+    [LibraryImport(Library, EntryPoint = "rn_error_text")]
+    public static partial IntPtr ErrorText(uint code);
+
     [LibraryImport(Library, EntryPoint = "rn_abort")]
     public static partial void Abort(IntPtr ctx);
 

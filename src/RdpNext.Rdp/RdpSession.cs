@@ -25,7 +25,7 @@ public sealed unsafe class RdpSession : IRdpSession
 
     public event Action<RdpFrame>? Frame;
 
-    public event Action<RdpEndReason, string?>? Ended;
+    public event Action<RdpEndReason, RdpError?>? Ended;
 
     public event Action<RdpPointer?>? PointerChanged;
 
@@ -141,10 +141,11 @@ public sealed unsafe class RdpSession : IRdpSession
         var error = Connect(ctx, options, _clipboardDir);
         if (error != 0)
         {
+            var errorInfo = NativeMethods.EndReason(ctx);
             var reason = _certificateRejected
                 ? RdpEndReason.CertificateRejected
-                : RdpErrors.Classify(error, NativeMethods.EndReason(ctx), wasConnected: false);
-            Finish(ctx, reason);
+                : RdpErrors.Classify(error, errorInfo, wasConnected: false);
+            Finish(ctx, reason, reason == RdpEndReason.ConnectFailed ? Describe(RdpErrors.MostSpecific(error, errorInfo)) : null);
             return;
         }
 
@@ -185,8 +186,11 @@ public sealed unsafe class RdpSession : IRdpSession
         }
     }
 
+    private static RdpError Describe(uint code) => new(code,
+        Marshal.PtrToStringUTF8(NativeMethods.ErrorName(code)) ?? "", Marshal.PtrToStringUTF8(NativeMethods.ErrorText(code)) ?? "");
+
     // Kapatılırken (Dispose) sebep bildirilmez; sekme zaten gidiyor.
-    private void Finish(IntPtr ctx, RdpEndReason reason)
+    private void Finish(IntPtr ctx, RdpEndReason reason, RdpError? error = null)
     {
         bool stopping;
         lock (_gate)
@@ -196,7 +200,7 @@ public sealed unsafe class RdpSession : IRdpSession
             Release(ctx);
         }
         if (!stopping)
-            Ended?.Invoke(reason, null);
+            Ended?.Invoke(reason, error);
     }
 
     private void Release(IntPtr ctx)
