@@ -47,6 +47,13 @@
 - Remote audio plays on this computer.
 - SSH with password or private key.
 
+**VPN (macOS)**
+- Give a server its FortiGate SSL VPN address; rdpNext opens the VPN before it connects, no separate VPN client needed.
+- Sign in with SSO in a window inside the app, or with a user and password.
+- Only that server's connection goes through the VPN; the rest of your Mac is not affected.
+- Servers behind the same VPN share one sign-in.
+- Needs two tools, installed once: `brew install openconnect ocproxy`
+
 **Editing**
 - Adding or editing a server opens a form in its own tab, no modal dialogs.
 - Set user, password and domain once on a folder; servers inside inherit them.
@@ -71,12 +78,14 @@
 | SSH terminal next to RDP tabs | Server settings with values inherited from the folder |
 | ![Import settings](site/images/import-light.png) | ![Certificate prompt](site/images/certificate-light.png) |
 | Import from rdpNext or mRemoteNG | Untrusted certificate prompt |
+| ![VPN settings](site/images/vpn-dark.png) | |
+| FortiGate VPN settings of a server | |
 
 ## Download
 
 Get the latest build from the [Releases](https://github.com/AvvaMobile/AvvaMobile.rdpNext/releases/latest) page.
 
-- **macOS:** Apple Silicon.
+- **macOS:** Apple Silicon. FortiGate VPN also needs `brew install openconnect ocproxy`.
 - **Windows:** 64-bit. The build is not code signed yet, so SmartScreen may ask you to confirm.
 
 ## Moving from mRemoteNG

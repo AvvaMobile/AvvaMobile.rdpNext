@@ -126,6 +126,7 @@
 
     /* Özellik bölümleri */
     section { padding: 96px 0; }
+    .points + p { margin-top: 20px; }
     .eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
     h2 { margin: 10px 0 16px; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.12; letter-spacing: -0.025em; font-weight: 750; }
     .feature { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: center; }
@@ -288,8 +289,31 @@
     </div>
   </section>
 
-  <section>
+  <section id="vpn">
     <div class="wrap feature">
+      <div class="text">
+        <div class="eyebrow">VPN · new in 1.1</div>
+        <h2>Behind a FortiGate? Just double click.</h2>
+        <p>Give a server its FortiGate SSL VPN address and rdpNext opens the VPN for you before it connects. No separate VPN client to start first.</p>
+        <ul class="points">
+          <li>Sign in with SSO in a window inside the app, or with a user and password.</li>
+          <li>Only that server's connection goes through the VPN; the rest of your Mac stays on its own network.</li>
+          <li>Servers behind the same VPN share one sign-in.</li>
+          <li>The VPN closes when you close the last session that uses it.</li>
+        </ul>
+        <p>macOS only for now. Install its tools once with <code>brew install openconnect ocproxy</code>.</p>
+      </div>
+      <div class="window">
+        <picture>
+          <source srcset="images/vpn-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="images/vpn-light.png" width="2560" height="1720" alt="VPN tab of a server's settings with a FortiGate address and the SSO sign-in method" loading="lazy">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap feature flip">
       <div class="text">
         <div class="eyebrow">Editing</div>
         <h2>No dialogs. Just a tab.</h2>
@@ -309,8 +333,8 @@
     </div>
   </section>
 
-  <section class="alt" id="import">
-    <div class="wrap feature flip">
+  <section id="import">
+    <div class="wrap feature">
       <div class="text">
         <div class="eyebrow">Import</div>
         <h2>Coming from mRemoteNG? Bring everything.</h2>
@@ -330,8 +354,8 @@
     </div>
   </section>
 
-  <section>
-    <div class="wrap feature">
+  <section class="alt">
+    <div class="wrap feature flip">
       <div class="text">
         <div class="eyebrow">Security</div>
         <h2>Your passwords stay in your keychain.</h2>
@@ -352,7 +376,7 @@
     </div>
   </section>
 
-  <section class="alt">
+  <section>
     <div class="wrap center">
       <div class="eyebrow">And more</div>
       <h2>Small things that add up.</h2>
@@ -391,7 +415,7 @@
     </div>
   </section>
 
-  <section>
+  <section class="alt">
     <div class="wrap center">
       <div class="eyebrow">Themes</div>
       <h2>Looks right in light and dark.</h2>
@@ -408,7 +432,7 @@
     </div>
   </section>
 
-  <section class="alt" id="download">
+  <section id="download">
     <div class="wrap center">
       <div class="eyebrow">Download</div>
       <h2>Get rdpNext. It's free.</h2>
