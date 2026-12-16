@@ -82,29 +82,7 @@
   <data name="ConnectingTo" xml:space="preserve"><value>Connecting to {0}</value></data>
   <data name="ConnectionLost" xml:space="preserve"><value>Connection lost</value></data>
   <data name="CouldNotConnect" xml:space="preserve"><value>Could not connect</value></data>
-  <data name="FailGeneric" xml:space="preserve"><value>We couldn't connect to {0} because of an unexpected error.</value></data>
-  <data name="FailAddress" xml:space="preserve"><value>We couldn't connect to {0} because the address could not be found. Check the address and your network or VPN connection.</value></data>
-  <data name="FailNoResponse" xml:space="preserve"><value>We couldn't connect to {0} because it did not respond or closed the connection. Make sure the server is on, Remote Desktop is enabled, and the address, port and firewall are correct.</value></data>
-  <data name="FailSecurity" xml:space="preserve"><value>We couldn't connect to {0} because a secure connection could not be set up. Check the server's Remote Desktop security settings.</value></data>
-  <data name="FailAccessDenied" xml:space="preserve"><value>We couldn't connect to {0} because your account is not allowed to sign in with Remote Desktop. Contact your network administrator for assistance.</value></data>
-  <data name="FailCancelled" xml:space="preserve"><value>We couldn't connect to {0} because the connection was cancelled.</value></data>
-  <data name="FailPassword" xml:space="preserve"><value>We couldn't connect to {0} because your password has expired or must be changed. Change your password, then try again.</value></data>
-  <data name="FailRevoked" xml:space="preserve"><value>We couldn't connect to {0} because your credentials have been revoked. Contact your network administrator for assistance.</value></data>
-  <data name="FailKdc" xml:space="preserve"><value>We couldn't connect to {0} because the domain controller could not be reached. Check your network or VPN connection.</value></data>
-  <data name="FailDisabled" xml:space="preserve"><value>We couldn't connect to {0} because your account has been disabled. Contact your network administrator for assistance.</value></data>
-  <data name="FailRestricted" xml:space="preserve"><value>We couldn't connect to {0} because of a restriction on your account, such as a blank password or limited sign-in hours. Contact your network administrator for assistance.</value></data>
-  <data name="FailLocked" xml:space="preserve"><value>We couldn't connect to {0} because your account has been locked. Wait a while and try again, or contact your network administrator.</value></data>
-  <data name="FailExpired" xml:space="preserve"><value>We couldn't connect to {0} because your account has expired. Contact your network administrator for assistance.</value></data>
-  <data name="FailTimeout" xml:space="preserve"><value>We couldn't connect to {0} because the server took too long to start the session. Try again.</value></data>
-  <data name="FailBooting" xml:space="preserve"><value>We couldn't connect to {0} because the server is still starting. Try again in a few minutes.</value></data>
-  <data name="FailOtherUser" xml:space="preserve"><value>We couldn't connect to {0} because another connection took over the session.</value></data>
-  <data name="FailServerMemory" xml:space="preserve"><value>We couldn't connect to {0} because the server is out of memory.</value></data>
-  <data name="FailServerDenied" xml:space="preserve"><value>We couldn't connect to {0} because the server refused the connection. Contact your network administrator for assistance.</value></data>
-  <data name="FailFreshCredentials" xml:space="preserve"><value>We couldn't connect to {0} because the server does not accept saved credentials.</value></data>
-  <data name="FailLicense" xml:space="preserve"><value>We couldn't connect to {0} because of a Remote Desktop licensing problem on the server. Contact your network administrator for assistance.</value></data>
-  <data name="FailDetail" xml:space="preserve"><value>{0}
-{1}
-Error code: 0x{2:X8}</value></data>
+  <data name="ErrorCode" xml:space="preserve"><value>Error code: 0x{0:X8}</value></data>
   <data name="KeyUnusable" xml:space="preserve"><value>The key file could not be used.</value></data>
   <data name="UnknownHostKey" xml:space="preserve"><value>Unknown host key</value></data>
   <data name="HostKeyChanged" xml:space="preserve"><value>Host key changed</value></data>

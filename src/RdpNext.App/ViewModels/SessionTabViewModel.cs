@@ -117,8 +117,8 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
         else if (reason == RdpEndReason.UserLogoff)
             RequestClose();
         else
-            ShowEnded(reason == RdpEndReason.ConnectFailed, error is null ? null : RdpErrorText.Reason(error, Server.Host),
-                error is null ? null : RdpErrorText.Detail(error));
+            ShowEnded(reason == RdpEndReason.ConnectFailed, error?.Text,
+                error is null ? null : error.Name + "\n" + string.Format(Strings.Strings.ErrorCode, error.Code));
     }
 
     protected override void ReconnectCore()
