@@ -5,7 +5,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace RdpNext.Vpn;
 
-// Web girişinden dönen kimliği VPN çerezine çevirir ve tüneli açar. Çerez diske ve komut satırına yazılmaz.
+// Web girişinden dönen kimlikle ya da kullanıcı adı ve parolayla tüneli açar. Çerez ve parola diske ve komut satırına yazılmaz.
 public sealed class FortiGateConnector(Func<VpnTools?>? tools = null) : IVpnConnector
 {
     private const string CookieName = "SVPNCOOKIE";
@@ -14,11 +14,22 @@ public sealed class FortiGateConnector(Func<VpnTools?>? tools = null) : IVpnConn
     public async Task<IVpnTunnel> ConnectAsync(string address, string signInId, CancellationToken cancel)
     {
         var found = (tools ?? VpnTools.Find)() ?? throw new VpnException(VpnError.ToolsMissing);
-        var (cookie, pin) = await RequestCookieAsync(address, signInId, cancel);
-        return await OpenConnectTunnel.StartAsync(found, address, cookie, pin, cancel);
+        var (cookie, pin) = await RequestAsync(address, "/remote/saml/auth_id?id=" + Uri.EscapeDataString(signInId), cancel);
+        return cookie is null
+            ? throw new VpnException(VpnError.SignInRejected)
+            : await OpenConnectTunnel.StartAsync(found, address, pin, ["--cookie-on-stdin"], cookie, cancel);
     }
 
-    private static async Task<(string Cookie, string Pin)> RequestCookieAsync(string address, string id, CancellationToken cancel)
+    public async Task<IVpnTunnel> ConnectAsync(string address, VpnCredentials credentials, CancellationToken cancel)
+    {
+        var found = (tools ?? VpnTools.Find)() ?? throw new VpnException(VpnError.ToolsMissing);
+        var (_, pin) = await RequestAsync(address, "/remote/login", cancel);
+        return await OpenConnectTunnel.StartAsync(found, address, pin, ["--user", credentials.Username, "--passwd-on-stdin"],
+            credentials.Password, cancel);
+    }
+
+    // Sunucunun sertifikasını doğrular, anahtarının özetini ve varsa verdiği VPN çerezini döner.
+    private static async Task<(string? Cookie, string Pin)> RequestAsync(string address, string path, CancellationToken cancel)
     {
         // Sertifika burada işletim sisteminin güven deposuyla doğrulanır; openconnect yalnız bu anahtarı kabul eder.
         string? pin = null;
@@ -41,12 +52,10 @@ public sealed class FortiGateConnector(Func<VpnTools?>? tools = null) : IVpnConn
         using var http = new HttpClient(handler) { Timeout = RequestTimeout };
         try
         {
-            using var response = await http.GetAsync($"https://{address}/remote/saml/auth_id?id={Uri.EscapeDataString(id)}",
+            using var response = await http.GetAsync($"https://{address}{path}",
                 HttpCompletionOption.ResponseHeadersRead, cancel);
             var cookie = response.Headers.TryGetValues("Set-Cookie", out var values) ? Cookie(values) : null;
-            return response.StatusCode == HttpStatusCode.OK && cookie is not null && pin is not null
-                ? (cookie, pin)
-                : throw new VpnException(VpnError.SignInRejected);
+            return (response.StatusCode == HttpStatusCode.OK ? cookie : null, pin ?? throw new VpnException(VpnError.UntrustedCertificate));
         }
         catch (HttpRequestException e)
         {

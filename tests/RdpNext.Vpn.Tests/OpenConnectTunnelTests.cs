@@ -37,7 +37,7 @@ public sealed class OpenConnectTunnelTests : IDisposable
             """,
             "exec /usr/bin/nc -lk 127.0.0.1 \"$2\"");
 
-        var tunnel = await OpenConnectTunnel.StartAsync(tools, "vpn.example.com:443", "SVPNCOOKIE=gizli", "pin-sha256:x", Cancel);
+        var tunnel = await OpenConnectTunnel.StartAsync(tools, "vpn.example.com:443", "pin-sha256:x", ["--cookie-on-stdin"], "SVPNCOOKIE=gizli", Cancel);
 
         Assert.True(tunnel.IsAlive);
         Assert.Equal("SVPNCOOKIE=gizli\n", File.ReadAllText(At("cookie")));
@@ -56,10 +56,22 @@ public sealed class OpenConnectTunnelTests : IDisposable
         var tools = Tools("read cookie; echo 'Cookie was rejected' >&2; echo 'Server says no' >&2; sleep 0.3; exit 1");
 
         var e = await Assert.ThrowsAsync<VpnException>(() =>
-            OpenConnectTunnel.StartAsync(tools, "vpn.example.com:443", "SVPNCOOKIE=x", "pin-sha256:x", Cancel));
+            OpenConnectTunnel.StartAsync(tools, "vpn.example.com:443", "pin-sha256:x", [], "SVPNCOOKIE=x", Cancel));
 
         Assert.Equal(VpnError.ConnectFailed, e.Error);
         Assert.Equal("Server says no", e.Detail);
+    }
+
+    [Fact]
+    public async Task WrongPasswordIsRejectedSignIn()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Yalnız Mac.");
+        var tools = Tools("read p; echo 'User input required in non-interactive mode' >&2; echo 'Failed to complete authentication' >&2; exit 1");
+
+        var e = await Assert.ThrowsAsync<VpnException>(() =>
+            OpenConnectTunnel.StartAsync(tools, "vpn.example.com:443", "pin-sha256:x", ["--user", "ali", "--passwd-on-stdin"], "pw", Cancel));
+
+        Assert.Equal(VpnError.SignInRejected, e.Error);
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);

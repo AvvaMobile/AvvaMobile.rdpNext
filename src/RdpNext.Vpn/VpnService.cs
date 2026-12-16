@@ -8,7 +8,7 @@ public interface IVpnLease : IDisposable
     bool IsAlive { get; }
 }
 
-// Aynı adresi kullanan oturumlar tek VPN'i paylaşır; giriş bir kez sorulur.
+// Aynı adresi ve kullanıcıyı kullanan oturumlar tek VPN'i paylaşır; giriş bir kez sorulur.
 public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
 {
     private sealed class Shared
@@ -21,40 +21,43 @@ public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
     }
 
     private readonly object _gate = new();
-    private readonly Dictionary<string, Shared> _open = [];
+    private readonly Dictionary<(string Address, string? Username), Shared> _open = [];
 
-    // Kullanıcı girişten vazgeçerse null. Bağlanılamazsa VpnException.
-    public async Task<IVpnLease?> AcquireAsync(string address, CancellationToken cancel)
+    // credentials null ise web girişi (SSO) sorulur; kullanıcı vazgeçerse null döner. Bağlanılamazsa VpnException.
+    public async Task<IVpnLease?> AcquireAsync(string address, VpnCredentials? credentials, CancellationToken cancel)
     {
+        var key = (address, credentials?.Username);
         Shared shared;
         lock (_gate)
         {
-            if (!_open.TryGetValue(address, out shared!) || IsDead(shared))
+            if (!_open.TryGetValue(key, out shared!) || IsDead(shared))
             {
                 shared = new Shared();
-                shared.Opening = OpenAsync(address, shared.Cancel.Token);
-                _open[address] = shared;
+                shared.Opening = OpenAsync(address, credentials, shared.Cancel.Token);
+                _open[key] = shared;
             }
             shared.Users++;
         }
         try
         {
             if (await shared.Opening.WaitAsync(cancel) is { } tunnel)
-                return new Lease(tunnel, () => Release(address, shared));
+                return new Lease(tunnel, () => Release(key, shared));
         }
         catch
         {
-            Release(address, shared);
+            Release(key, shared);
             throw;
         }
-        Release(address, shared);
+        Release(key, shared);
         return null;
     }
 
-    private async Task<IVpnTunnel?> OpenAsync(string address, CancellationToken cancel)
+    private async Task<IVpnTunnel?> OpenAsync(string address, VpnCredentials? credentials, CancellationToken cancel)
     {
         // Giriş penceresi kilit bırakıldıktan sonra açılır.
         await Task.Yield();
+        if (credentials is not null)
+            return await connector.ConnectAsync(address, credentials, cancel);
         return await signIn.SignInAsync(address, cancel) is { } id ? await connector.ConnectAsync(address, id, cancel) : null;
     }
 
@@ -62,14 +65,14 @@ public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
         shared.Opening.IsCompleted && (!shared.Opening.IsCompletedSuccessfully || shared.Opening.Result is not { IsAlive: true });
 
     // Son kullanıcı bırakınca açılmakta olan giriş iptal edilir, açık VPN kapatılır.
-    private void Release(string address, Shared shared)
+    private void Release((string Address, string? Username) key, Shared shared)
     {
         lock (_gate)
         {
             if (--shared.Users > 0)
                 return;
-            if (_open.GetValueOrDefault(address) == shared)
-                _open.Remove(address);
+            if (_open.GetValueOrDefault(key) == shared)
+                _open.Remove(key);
         }
         shared.Cancel.Cancel();
         _ = shared.Opening.ContinueWith(t =>

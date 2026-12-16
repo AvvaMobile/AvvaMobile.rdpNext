@@ -13,7 +13,7 @@ public class VpnServiceTests
     [Fact]
     public async Task SameAddressSignsInOnce()
     {
-        var both = await Task.WhenAll(_service.AcquireAsync(Address, Cancel), _service.AcquireAsync(Address, Cancel));
+        var both = await Task.WhenAll(_service.AcquireAsync(Address, null, Cancel), _service.AcquireAsync(Address, null, Cancel));
 
         Assert.Equal(1, _fake.SignIns);
         both[0]!.Dispose();
@@ -26,10 +26,10 @@ public class VpnServiceTests
     [Fact]
     public async Task DeadVpnIsOpenedAgain()
     {
-        await _service.AcquireAsync(Address, Cancel);
+        await _service.AcquireAsync(Address, null, Cancel);
         _fake.Tunnels[0].IsAlive = false;
 
-        var lease = await _service.AcquireAsync(Address, Cancel);
+        var lease = await _service.AcquireAsync(Address, null, Cancel);
 
         Assert.True(lease!.IsAlive);
         Assert.Equal(2, _fake.SignIns);
@@ -39,10 +39,10 @@ public class VpnServiceTests
     public async Task CancelledSignInAsksAgainNextTime()
     {
         _fake.Id = null;
-        Assert.Null(await _service.AcquireAsync(Address, Cancel));
+        Assert.Null(await _service.AcquireAsync(Address, null, Cancel));
 
         _fake.Id = "1";
-        Assert.NotNull(await _service.AcquireAsync(Address, Cancel));
+        Assert.NotNull(await _service.AcquireAsync(Address, null, Cancel));
     }
 
     [Fact]
@@ -50,10 +50,10 @@ public class VpnServiceTests
     {
         _fake.Failure = new VpnException(VpnError.SignInRejected);
         Assert.Equal(VpnError.SignInRejected,
-            (await Assert.ThrowsAsync<VpnException>(() => _service.AcquireAsync(Address, Cancel))).Error);
+            (await Assert.ThrowsAsync<VpnException>(() => _service.AcquireAsync(Address, null, Cancel))).Error);
 
         _fake.Failure = null;
-        Assert.NotNull(await _service.AcquireAsync(Address, Cancel));
+        Assert.NotNull(await _service.AcquireAsync(Address, null, Cancel));
     }
 
     // Tek bekleyen sekme kapanırsa giriş penceresi de kapanır.
@@ -62,12 +62,24 @@ public class VpnServiceTests
     {
         _fake.Wait = true;
         using var leave = new CancellationTokenSource();
-        var waiting = _service.AcquireAsync(Address, leave.Token);
+        var waiting = _service.AcquireAsync(Address, null, leave.Token);
 
         leave.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
         await _fake.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5), Cancel);
+    }
+
+    // Parolayla girişte web sayfası açılmaz; başka kullanıcı ayrı VPN açar.
+    [Fact]
+    public async Task PasswordSkipsWebSignIn()
+    {
+        await _service.AcquireAsync(Address, new VpnCredentials("ali", "pw"), Cancel);
+        await _service.AcquireAsync(Address, new VpnCredentials("ali", "pw"), Cancel);
+        await _service.AcquireAsync(Address, new VpnCredentials("veli", "pw"), Cancel);
+
+        Assert.Equal(0, _fake.SignIns);
+        Assert.Equal(["ali", "veli"], _fake.Users);
     }
 
     private sealed class Tunnel : IVpnTunnel
@@ -101,6 +113,14 @@ public class VpnServiceTests
             await using var _ = cancel.Register(() => Cancelled.TrySetResult());
             await Cancelled.Task;
             return null;
+        }
+
+        public List<string> Users { get; } = [];
+
+        public Task<IVpnTunnel> ConnectAsync(string address, VpnCredentials credentials, CancellationToken cancel)
+        {
+            Users.Add(credentials.Username);
+            return ConnectAsync(address, "", cancel);
         }
 
         public Task<IVpnTunnel> ConnectAsync(string address, string signInId, CancellationToken cancel)

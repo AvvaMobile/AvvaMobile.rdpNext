@@ -97,6 +97,8 @@
   <data name="ThemeSystem" xml:space="preserve"><value>System</value></data>
   <data name="Vpn" xml:space="preserve"><value>VPN</value></data>
   <data name="VpnAddress" xml:space="preserve"><value>FortiGate VPN address</value></data>
+  <data name="Sso" xml:space="preserve"><value>SSO</value></data>
+  <data name="VpnCredentialsMissing" xml:space="preserve"><value>Enter the VPN user and password in the server's VPN settings.</value></data>
   <data name="VpnSignInTitle" xml:space="preserve"><value>VPN sign-in: {0}</value></data>
   <data name="VpnSignInCancelled" xml:space="preserve"><value>VPN sign-in was cancelled.</value></data>
   <data name="VpnToolsMissing" xml:space="preserve"><value>VPN tools are missing. Run: brew install openconnect ocproxy</value></data>

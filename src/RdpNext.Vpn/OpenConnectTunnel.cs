@@ -11,6 +11,8 @@ internal sealed partial class OpenConnectTunnel : IVpnTunnel
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan LogoutWait = TimeSpan.FromSeconds(3);
     private const int SigInt = 2;
+    // openconnect 9.21: parola reddedilince ya da ek kod istenince son satır budur.
+    private const string SignInFailed = "Failed to complete authentication";
 
     private readonly Process _process;
     private readonly object _gate = new();
@@ -34,7 +36,9 @@ internal sealed partial class OpenConnectTunnel : IVpnTunnel
         }
     }
 
-    public static async Task<IVpnTunnel> StartAsync(VpnTools tools, string address, string cookie, string pin, CancellationToken cancel)
+    // signIn: giriş yöntemini seçen argümanlar; secret (çerez ya da parola) yalnız standart girdiden verilir.
+    public static async Task<IVpnTunnel> StartAsync(VpnTools tools, string address, string pin, string[] signIn, string secret,
+        CancellationToken cancel)
     {
         var port = FreePort();
         var info = new ProcessStartInfo(tools.OpenConnect)
@@ -46,9 +50,9 @@ internal sealed partial class OpenConnectTunnel : IVpnTunnel
         };
         foreach (var argument in new[]
                  {
-                     "--protocol=fortinet", "--servercert", pin, "--cookie-on-stdin", "--non-inter",
+                     "--protocol=fortinet", "--servercert", pin, "--non-inter",
                      "--script-tun", "--script", $"{ShellQuote(tools.OcProxy)} -D {port}", "https://" + address,
-                 })
+                 }.Concat(signIn))
             info.ArgumentList.Add(argument);
 
         Process process;
@@ -68,7 +72,7 @@ internal sealed partial class OpenConnectTunnel : IVpnTunnel
             process.ErrorDataReceived += (_, e) => tunnel.Remember(e.Data);
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await process.StandardInput.WriteLineAsync(cookie.AsMemory(), cancel);
+            await process.StandardInput.WriteLineAsync(secret.AsMemory(), cancel);
             process.StandardInput.Close();
             await tunnel.WaitForProxyAsync(cancel);
             return tunnel;
@@ -89,7 +93,10 @@ internal sealed partial class OpenConnectTunnel : IVpnTunnel
         while (started.Elapsed < StartTimeout)
         {
             if (_process.HasExited)
-                throw new VpnException(VpnError.ConnectFailed, _lastError);
+            {
+                await _process.WaitForExitAsync(cancel);
+                throw _lastError == SignInFailed ? new VpnException(VpnError.SignInRejected) : new VpnException(VpnError.ConnectFailed, _lastError);
+            }
             if (await CanConnectAsync(cancel))
                 return;
             await Task.Delay(200, cancel);

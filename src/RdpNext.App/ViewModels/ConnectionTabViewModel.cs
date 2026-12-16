@@ -176,8 +176,12 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
     // Sunucu VPN istiyorsa kullanılır; ana pencere verir.
     public VpnService? Vpn { get; set; }
 
+    // Sunucunun kayıtlı VPN parolası; yoksa null.
+    public Func<string?>? VpnPassword { get; set; }
+
     private IVpnLease? _vpnLease;
-    private string? _vpnAddress;
+    // VPN bu ayarla açıldı; ayar değişirse eskisi bırakılır.
+    private (string? Address, VpnAuth Auth, string? Username) _vpnSettings;
     private CancellationTokenSource? _vpnWait;
 
     // VPN'in açılması (web girişi dahil) bekleniyor; oturum henüz başlamadı.
@@ -193,7 +197,8 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
         _vpnWait?.Cancel();
         _vpnWait = null;
         var address = Server.Server.Vpn;
-        if (address != _vpnAddress || _vpnLease is { IsAlive: false })
+        var settings = (address, Server.Server.VpnAuth, Server.Server.VpnUsername);
+        if (settings != _vpnSettings || _vpnLease is { IsAlive: false })
             ReleaseVpn();
         if (address is null || _vpnLease is not null)
         {
@@ -207,7 +212,7 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
         string? failure = null;
         try
         {
-            lease = Vpn is null ? throw new VpnException(VpnError.ToolsMissing) : await Vpn.AcquireAsync(address, wait.Token);
+            lease = Vpn is null ? throw new VpnException(VpnError.ToolsMissing) : await Vpn.AcquireAsync(address, VpnSignIn(), wait.Token);
             if (lease is null)
                 failure = Strings.Strings.VpnSignInCancelled;
         }
@@ -231,16 +236,24 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
             ShowEnded(true, failure);
             return;
         }
-        (_vpnLease, _vpnAddress) = (lease, address);
+        (_vpnLease, _vpnSettings) = (lease, settings);
         connect(lease.ProxyPort);
         VpnOpened?.Invoke();
     }
+
+    // SSO'da null; parolayla girişte bilgiler eksikse sunucuya hiç gidilmez.
+    private VpnCredentials? VpnSignIn() => Server.Server.VpnAuth == VpnAuth.Sso
+        ? null
+        : Server.Server.VpnUsername is { } username && VpnPassword?.Invoke() is { Length: > 0 } password
+            ? new VpnCredentials(username, password)
+            : throw new VpnException(VpnError.CredentialsMissing);
 
     private static string VpnFailure(VpnException e)
     {
         var text = e.Error switch
         {
             VpnError.ToolsMissing => Strings.Strings.VpnToolsMissing,
+            VpnError.CredentialsMissing => Strings.Strings.VpnCredentialsMissing,
             VpnError.UntrustedCertificate => Strings.Strings.VpnUntrusted,
             VpnError.SignInRejected => Strings.Strings.VpnRejected,
             _ => Strings.Strings.VpnFailed,
@@ -252,7 +265,7 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
     {
         _vpnLease?.Dispose();
         _vpnLease = null;
-        _vpnAddress = null;
+        _vpnSettings = default;
     }
 
     // Türeyen sınıf oturumunu kapattıktan sonra çağırır.

@@ -152,6 +152,44 @@ public class VpnTests
         Assert.False(editor.ShowAdvanced);
     }
 
+    [AvaloniaFact]
+    public void PasswordSignInIsSavedAndUsed()
+    {
+        var node = Node("direct");
+        _vm.EditServer(node);
+        var editor = Assert.IsType<ServerEditorViewModel>(_vm.Sessions.Selected);
+        editor.Vpn = Address;
+        editor.IsVpnPassword = true;
+        Assert.False(editor.SaveCommand.CanExecute(null));
+        editor.VpnUsername = "ali";
+        editor.VpnPassword = "vpn-pw";
+        editor.SaveCommand.Execute(null);
+
+        Assert.DoesNotContain("vpn-pw", File.ReadAllText(_path));
+        Assert.Equal("pw", _vm.Secrets.GetPassword(node.Server.Id));
+        Connect("direct");
+        Until(() => _rdp.Count == 1);
+        Assert.Equal(("ali", "vpn-pw"), (_vpn.Credentials!.Username, _vpn.Credentials.Password));
+        Assert.Equal(0, _vpn.SignIns);
+
+        editor.IsVpnSso = true;
+        editor.SaveCommand.Execute(null);
+        Assert.Null(node.Server.VpnUsername);
+        Assert.Null(_vm.Secrets.GetPassword(node.Server.VpnSecretId));
+    }
+
+    [AvaloniaFact]
+    public void MissingPasswordShowsReason()
+    {
+        Node("web").Server.VpnAuth = VpnAuth.Password;
+
+        var tab = Connect("web");
+
+        Until(() => tab.ShowDisconnected);
+        Assert.StartsWith("Enter the VPN user", tab.FailureReason);
+        Assert.Empty(_rdp);
+    }
+
     private sealed class FakeVpn : IVpnSignIn, IVpnConnector, IVpnTunnel
     {
         public const int Port = 4321;
@@ -175,6 +213,14 @@ public class VpnTests
                 SignIn.TrySetResult(null);
             });
             return await SignIn.Task;
+        }
+
+        public VpnCredentials? Credentials { get; private set; }
+
+        public Task<IVpnTunnel> ConnectAsync(string address, VpnCredentials credentials, CancellationToken cancel)
+        {
+            Credentials = credentials;
+            return ConnectAsync(address, "", cancel);
         }
 
         public Task<IVpnTunnel> ConnectAsync(string address, string signInId, CancellationToken cancel)
