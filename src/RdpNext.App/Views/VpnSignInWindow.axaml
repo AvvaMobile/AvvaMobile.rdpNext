@@ -1,0 +1,7 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RdpNext.App.Views.VpnSignInWindow"
+        Width="520" Height="680" MinWidth="400" MinHeight="480" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <NativeWebView x:Name="Web" />
+</Window>

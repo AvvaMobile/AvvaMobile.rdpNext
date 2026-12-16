@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
@@ -31,6 +32,7 @@
     <ProjectReference Include="..\RdpNext.Core\RdpNext.Core.csproj" />
     <ProjectReference Include="..\RdpNext.Rdp\RdpNext.Rdp.csproj" />
     <ProjectReference Include="..\RdpNext.Ssh\RdpNext.Ssh.csproj" />
+    <ProjectReference Include="..\RdpNext.Vpn\RdpNext.Vpn.csproj" />
   </ItemGroup>
   <!-- Windows için C katmanı ve FreeRDP DLL'leri native/build-win.sh ile hazırlanır, win-x64 publish'inde kopyalanır. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">

@@ -25,6 +25,7 @@ internal struct RnOptions
     public int Width;
     public int Height;
     public IntPtr ClipboardDir;
+    public int ProxyPort;
 }
 
 internal static unsafe partial class NativeMethods

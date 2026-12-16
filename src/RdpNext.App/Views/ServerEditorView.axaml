@@ -12,9 +12,10 @@
       <StackPanel Orientation="Horizontal">
         <RadioButton Classes="subtab" Content="{x:Static s:Strings.General}" IsChecked="{Binding ShowGeneral}" />
         <RadioButton x:Name="AdvancedTab" Classes="subtab" Content="{x:Static s:Strings.Advanced}" IsChecked="{Binding ShowAdvanced}" IsEnabled="{Binding IsRdp}" />
+        <RadioButton x:Name="VpnTab" Classes="subtab" Content="{x:Static s:Strings.Vpn}" IsChecked="{Binding ShowVpn}" IsVisible="{Binding IsVpnSupported}" />
       </StackPanel>
     </Border>
-    <!-- İki sekme aynı formda; altta her iki sekmede de görünen tek Save her şeyi kaydeder. -->
+    <!-- Sekmeler aynı formda; altta her sekmede görünen tek Save her şeyi kaydeder. -->
     <ScrollViewer>
       <Grid>
         <Grid.ColumnDefinitions>
@@ -161,6 +162,14 @@
             </StackPanel>
           </Grid>
           <CheckBox x:Name="InfoOverlayBox" Content="{x:Static s:Strings.ShowInfoOverlay}" IsChecked="{Binding ShowInfoOverlay}" />
+        </StackPanel>
+        <StackPanel Spacing="24" IsVisible="{Binding ShowVpn}">
+          <Grid ColumnDefinitions="*,30,*">
+            <StackPanel>
+              <TextBlock Classes="label" Text="{x:Static s:Strings.VpnAddress}" />
+              <TextBox x:Name="VpnBox" Classes="field" Text="{Binding Vpn}" PlaceholderText="vpn.example.com:443" />
+            </StackPanel>
+          </Grid>
         </StackPanel>
           <Button x:Name="SaveButton" Classes="primary" HorizontalAlignment="Left" Margin="0,6,0,0"
                   Content="{x:Static s:Strings.Save}" Command="{Binding SaveCommand}" />

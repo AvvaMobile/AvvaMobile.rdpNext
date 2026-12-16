@@ -8,14 +8,16 @@ using RdpNext.Core.Secrets;
 using RdpNext.Core.Storage;
 using RdpNext.Rdp;
 using RdpNext.Ssh;
+using RdpNext.Vpn;
 
 namespace RdpNext.App.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     public MainWindowViewModel(ConnectionStore store, ISecretStore secrets, IConfirmService? confirm = null, IFileDialogService? files = null, SettingsStore? settings = null,
-        Func<IRdpSession>? rdp = null, TimeProvider? time = null, Func<ISshSession>? ssh = null)
+        Func<IRdpSession>? rdp = null, TimeProvider? time = null, Func<ISshSession>? ssh = null, VpnService? vpn = null)
     {
+        _vpn = vpn ?? new VpnService(new FortiGateConnector(), new VpnSignInService());
         _rdp = rdp ?? (() => new RdpSession());
         _ssh = ssh ?? (() => new SshSession());
         _time = time ?? TimeProvider.System;
@@ -38,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly Func<IRdpSession> _rdp;
     private readonly Func<ISshSession> _ssh;
+    private readonly VpnService _vpn;
     private readonly TimeProvider _time;
     private ITimer? _toastTimer;
 
@@ -172,6 +175,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var tab = Sessions.Open(server);
         if (existing is not null)
             return;
+        tab.Vpn = _vpn;
         tab.CloseRequested += () => Sessions.Close(tab);
         tab.ServerChanged += Persist;
         tab.ReopenRequested += () => Connect(server);
@@ -186,8 +190,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var rdp = (SessionTabViewModel)tab;
         rdp.ClipboardTooLarge += () => ShowToast(Strings.Strings.TooLargeToCopy);
         rdp.Connect(_rdp, credentials, SessionAreaSize);
-        if (server.Server.Screen == ScreenMode.FullScreen)
+        if (server.Server.Screen != ScreenMode.FullScreen)
+            return;
+        // Tam ekran penceresi VPN giriş penceresinin üstünü örtmesin diye VPN'den sonra açılır.
+        if (rdp.IsOpeningVpn)
+            rdp.VpnOpened += DetachOnce;
+        else
             Sessions.Detach(rdp);
+
+        void DetachOnce()
+        {
+            rdp.VpnOpened -= DetachOnce;
+            Sessions.Detach(rdp);
+        }
     }
 
     // Şifre sorusunda "Save" işaretliyse: kullanıcı ve domain sunucuya, şifre (sorulduysa) anahtar zincirine.

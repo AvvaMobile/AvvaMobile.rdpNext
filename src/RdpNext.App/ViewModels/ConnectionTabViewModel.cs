@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RdpNext.Core.Model;
+using RdpNext.Vpn;
 
 namespace RdpNext.App.ViewModels;
 
@@ -172,8 +173,94 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
 
     protected abstract void ReconnectCore();
 
+    // Sunucu VPN istiyorsa kullanılır; ana pencere verir.
+    public VpnService? Vpn { get; set; }
+
+    private IVpnLease? _vpnLease;
+    private string? _vpnAddress;
+    private CancellationTokenSource? _vpnWait;
+
+    // VPN'in açılması (web girişi dahil) bekleniyor; oturum henüz başlamadı.
+    public bool IsOpeningVpn => _vpnWait is not null;
+
+    // VPN açıldı, sunucuya bağlanma başlıyor.
+    public event Action? VpnOpened;
+
+    // Sunucu VPN istemiyorsa connect hemen (null ile), istiyorsa VPN açılınca yerel SOCKS portuyla çağrılır.
+    // VPN açılamazsa sunucuya doğrudan bağlanılmaz.
+    protected async void ThroughVpn(Action<int?> connect)
+    {
+        _vpnWait?.Cancel();
+        _vpnWait = null;
+        var address = Server.Server.Vpn;
+        if (address != _vpnAddress || _vpnLease is { IsAlive: false })
+            ReleaseVpn();
+        if (address is null || _vpnLease is not null)
+        {
+            connect(_vpnLease?.ProxyPort);
+            return;
+        }
+
+        State = SessionState.Connecting;
+        var wait = _vpnWait = new CancellationTokenSource();
+        IVpnLease? lease = null;
+        string? failure = null;
+        try
+        {
+            lease = Vpn is null ? throw new VpnException(VpnError.ToolsMissing) : await Vpn.AcquireAsync(address, wait.Token);
+            if (lease is null)
+                failure = Strings.Strings.VpnSignInCancelled;
+        }
+        catch (OperationCanceledException)
+        {
+            failure = Strings.Strings.VpnSignInCancelled;
+        }
+        catch (VpnException e)
+        {
+            failure = VpnFailure(e);
+        }
+        // Beklerken sekme kapandı ya da yeniden bağlanıldı.
+        if (_vpnWait != wait)
+        {
+            lease?.Dispose();
+            return;
+        }
+        _vpnWait = null;
+        if (lease is null)
+        {
+            ShowEnded(true, failure);
+            return;
+        }
+        (_vpnLease, _vpnAddress) = (lease, address);
+        connect(lease.ProxyPort);
+        VpnOpened?.Invoke();
+    }
+
+    private static string VpnFailure(VpnException e)
+    {
+        var text = e.Error switch
+        {
+            VpnError.ToolsMissing => Strings.Strings.VpnToolsMissing,
+            VpnError.UntrustedCertificate => Strings.Strings.VpnUntrusted,
+            VpnError.SignInRejected => Strings.Strings.VpnRejected,
+            _ => Strings.Strings.VpnFailed,
+        };
+        return e.Error == VpnError.ConnectFailed && e.Detail is { } detail ? text + "\n" + detail : text;
+    }
+
+    private void ReleaseVpn()
+    {
+        _vpnLease?.Dispose();
+        _vpnLease = null;
+        _vpnAddress = null;
+    }
+
+    // Türeyen sınıf oturumunu kapattıktan sonra çağırır.
     public override void OnClosed()
     {
+        _vpnWait?.Cancel();
+        _vpnWait = null;
+        ReleaseVpn();
         Server.PropertyChanged -= OnServerChanged;
         Server.State = null;
     }

@@ -29,6 +29,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
             _os = existing.Os;
             _auth = existing.Auth;
             _keyFile = existing.KeyFile ?? "";
+            _vpn = existing.Vpn ?? "";
             _screen = existing.Screen;
             _showInfoOverlay = existing.ShowInfoOverlay;
             folder = existing.Parent;
@@ -79,16 +80,44 @@ public sealed partial class ServerEditorViewModel : TabViewModel
     [NotifyPropertyChangedFor(nameof(ShowDomainSource))]
     private string _domain = "";
 
-    // Alt sekme: Genel ya da Gelişmiş.
+    // Alt sekme: Genel, Gelişmiş ya da VPN.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowGeneral))]
     private bool _showAdvanced;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGeneral))]
+    private bool _showVpn;
+
     public bool ShowGeneral
     {
-        get => !ShowAdvanced;
-        set => ShowAdvanced = !value;
+        get => !ShowAdvanced && !ShowVpn;
+        set
+        {
+            if (value)
+                ShowAdvanced = ShowVpn = false;
+        }
     }
+
+    partial void OnShowAdvancedChanged(bool value)
+    {
+        if (value)
+            ShowVpn = false;
+    }
+
+    partial void OnShowVpnChanged(bool value)
+    {
+        if (value)
+            ShowAdvanced = false;
+    }
+
+    // VPN araçları şimdilik yalnız Mac'te var.
+    public bool IsVpnSupported => OperatingSystem.IsMacOS();
+
+    // FortiGate VPN adresi; boşsa VPN kullanılmaz.
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string _vpn = "";
 
     [ObservableProperty]
     private FolderOption _folder;
@@ -244,7 +273,8 @@ public sealed partial class ServerEditorViewModel : TabViewModel
     // Anahtarla girişte anahtar dosyası zorunlu; yoksa bağlanırken boş şifreyle denenirdi.
     private bool CanSave() =>
         !string.IsNullOrWhiteSpace(Host) && int.TryParse(Port, out var port) && port is >= 1 and <= 65535
-        && (!IsKeyAuth || !string.IsNullOrWhiteSpace(KeyFile));
+        && (!IsKeyAuth || !string.IsNullOrWhiteSpace(KeyFile))
+        && (string.IsNullOrWhiteSpace(Vpn) || VpnAddress.Normalize(Vpn) is not null);
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
@@ -274,6 +304,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
         server.Domain = IsSsh ? null : Blank(Domain);
         server.Auth = IsSsh ? Auth : SshAuth.Password;
         server.KeyFile = IsKeyAuth ? Blank(KeyFile) : null;
+        server.Vpn = VpnAddress.Normalize(Vpn);
 
         ServerNodeViewModel node;
         if (Existing is null)
@@ -301,6 +332,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
         }
 
         Name = server.Name;
+        Vpn = server.Vpn ?? "";
         TitleChanged();
         return node;
     }

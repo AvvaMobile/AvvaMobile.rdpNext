@@ -94,7 +94,7 @@ rdpNext is built with .NET 10, [Avalonia](https://avaloniaui.net) and [FreeRDP 3
 **macOS**
 
 ```sh
-brew install freerdp
+brew install freerdp openconnect ocproxy
 dotnet run --project src/RdpNext.App
 ```
 
@@ -122,6 +122,7 @@ dotnet run --project tools/Screenshots -- site/images
 | `src/RdpNext.Core` | Connection model, storage, secrets, mRemoteNG import |
 | `src/RdpNext.Rdp` | RDP session on top of FreeRDP |
 | `src/RdpNext.Ssh` | SSH session |
+| `src/RdpNext.Vpn` | FortiGate SSL VPN with web sign-in, on top of openconnect and ocproxy (macOS) |
 | `native/` | C wrapper around FreeRDP and build scripts |
 | `site/` | Website served on GitHub Pages |
 | `tools/Screenshots` | Generates the screenshots with demo data |

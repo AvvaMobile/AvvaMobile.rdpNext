@@ -1,8 +1,9 @@
 namespace RdpNext.Ssh;
 
+// ProxyPort doluysa bağlantı bu bilgisayardaki SOCKS5 portundan (VPN) geçer.
 // KeyFile doluysa yalnız anahtarla, boşsa yalnız şifreyle girilir. KeyPassphrase anahtar şifreliyse gerekir.
 public sealed record SshConnectOptions(string Host, int Port, string Username, string? Password,
-    string? KeyFile, string? KeyPassphrase, int Columns, int Rows, string? HostKeyType = null);
+    string? KeyFile, string? KeyPassphrase, int Columns, int Rows, string? HostKeyType = null, int? ProxyPort = null);
 
 // Sunucu anahtarı; Fingerprint OpenSSH biçiminde ("SHA256:...").
 public sealed record SshHostKey(string Algorithm, string Fingerprint);

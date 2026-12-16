@@ -41,6 +41,8 @@ typedef struct
 	int height;
 	/* Sunucudan kopyalanan dosyaların indirileceği klasör. */
 	const char* clipboard_dir;
+	/* 0 değilse bağlantı 127.0.0.1'deki bu SOCKS5 portundan (VPN) geçer. */
+	int proxy_port;
 } rn_options;
 
 RN_API rdpContext* rn_create(const rn_callbacks* callbacks, void* user);

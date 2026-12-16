@@ -172,7 +172,7 @@ public sealed unsafe class RdpSession : IRdpSession
             var native = new RnOptions
             {
                 Host = host, Port = o.Port, Username = user, Domain = domain, Password = password,
-                Width = o.Width, Height = o.Height, ClipboardDir = dir,
+                Width = o.Width, Height = o.Height, ClipboardDir = dir, ProxyPort = o.ProxyPort ?? 0,
             };
             return NativeMethods.Connect(ctx, &native);
         }

@@ -103,7 +103,10 @@ public sealed class SshSession : ISshSession
             methods = [new PasswordAuthenticationMethod(options.Username, password), interactive];
         }
 
-        var connection = new ConnectionInfo(options.Host, options.Port, options.Username, methods) { Timeout = ConnectTimeout };
+        var connection = options.ProxyPort is { } proxy
+            ? new ConnectionInfo(options.Host, options.Port, options.Username, ProxyTypes.Socks5, "127.0.0.1", proxy, "", "", methods)
+            : new ConnectionInfo(options.Host, options.Port, options.Username, methods);
+        connection.Timeout = ConnectTimeout;
         PreferHostKeyType(connection, options.HostKeyType);
         var client = new SshClient(connection) { KeepAliveInterval = KeepAlive };
         // Bağlantı koparsa ShellStream.Read kendiliğinden dönmez; kabuk kapatılıp okuma döngüsü uyandırılır.

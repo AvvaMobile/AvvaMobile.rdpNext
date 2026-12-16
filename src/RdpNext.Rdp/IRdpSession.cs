@@ -1,6 +1,8 @@
 namespace RdpNext.Rdp;
 
-public sealed record RdpConnectOptions(string Host, int Port, string Username, string? Domain, string Password, int Width, int Height);
+// ProxyPort doluysa bağlantı bu bilgisayardaki SOCKS5 portundan (VPN) geçer.
+public sealed record RdpConnectOptions(string Host, int Port, string Username, string? Domain, string Password, int Width, int Height,
+    int? ProxyPort = null);
 
 // Buffer yalnız olay süresince geçerli; BGRA32. X, Y, W, H değişen dikdörtgen.
 public readonly record struct RdpFrame(IntPtr Buffer, int Width, int Height, int Stride, int X, int Y, int W, int H);
