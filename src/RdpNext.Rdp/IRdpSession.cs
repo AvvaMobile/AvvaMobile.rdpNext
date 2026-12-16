@@ -14,6 +14,9 @@ public enum RdpEndReason
     ConnectFailed,
 }
 
+// FreeRDP'nin bağlantı hatası: kod (üst 16 bit sınıf), adı (ERRCONNECT_...) ve İngilizce açıklaması.
+public sealed record RdpError(uint Code, string Name, string Text);
+
 // Doğrulanamayan sunucu sertifikası. Changed: daha önce başka bir sertifika görülmüştü.
 public sealed record RdpCertificate(string Subject, string Issuer, string Fingerprint, bool Changed);
 
@@ -44,7 +47,8 @@ public interface IRdpSession : IDisposable
 
     event Action<RdpFrame>? Frame;
 
-    event Action<RdpEndReason, string?>? Ended;
+    // Hata ayrıntısı yalnız ConnectFailed ile gelir.
+    event Action<RdpEndReason, RdpError?>? Ended;
 
     // Sunucuda kopyalanan metin; null ise sunucuda metin dışı bir şey (dosya gibi) kopyalandı.
     event Action<string?>? RemoteClipboardText;

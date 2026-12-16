@@ -59,6 +59,13 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
     [ObservableProperty]
     private string _disconnectedTitle = Strings.Strings.ConnectionLost;
 
+    // Bağlanılamadıysa sebebin açıklaması ve teknik ayrıntısı (hata metni, adı, kodu); bilinmiyorsa null.
+    [ObservableProperty]
+    private string? _failureReason;
+
+    [ObservableProperty]
+    private string? _failureDetail;
+
     // Protokole özgü bir soru kartı (sertifika, sunucu anahtarı, anahtar parolası) açık mı.
     protected virtual bool HasPrompt => false;
 
@@ -155,9 +162,11 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
     }
 
     // İlk bağlanma başarısızsa "Could not connect", kurulmuş bağlantı koptuysa "Connection lost".
-    protected void ShowEnded(bool connectFailed)
+    protected void ShowEnded(bool connectFailed, string? reason = null, string? detail = null)
     {
         DisconnectedTitle = connectFailed ? Strings.Strings.CouldNotConnect : Strings.Strings.ConnectionLost;
+        FailureReason = reason;
+        FailureDetail = detail;
         State = SessionState.Disconnected;
     }
 

@@ -17,6 +17,10 @@
       <Border Background="#B3000000" />
       <StackPanel x:Name="DisconnectedCard" Classes="session-state">
         <TextBlock Foreground="White" Text="{Binding DisconnectedTitle}" />
+        <TextBlock x:Name="FailureReasonText" Classes="failure" Foreground="White" Text="{Binding FailureReason}"
+                   IsVisible="{Binding FailureReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock x:Name="FailureDetailText" Classes="failure" Foreground="#B3FFFFFF" FontSize="12" Text="{Binding FailureDetail}"
+                   IsVisible="{Binding FailureDetail, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Button Classes="primary" HorizontalAlignment="Center" Content="{x:Static s:Strings.Reconnect}" Command="{Binding ReconnectCommand}" />
       </StackPanel>
     </Panel>

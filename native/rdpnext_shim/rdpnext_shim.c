@@ -828,6 +828,16 @@ uint32_t rn_last_error(rdpContext* ctx)
 	return freerdp_get_last_error(ctx);
 }
 
+const char* rn_error_name(uint32_t code)
+{
+	return freerdp_get_last_error_name(code);
+}
+
+const char* rn_error_text(uint32_t code)
+{
+	return freerdp_get_last_error_string(code);
+}
+
 void rn_abort(rdpContext* ctx)
 {
 	freerdp_abort_connect_context(ctx);

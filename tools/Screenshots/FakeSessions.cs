@@ -14,7 +14,7 @@ public sealed class DemoRdpSession : IRdpSession
 
     public event Action<RdpFrame>? Frame;
 
-    public event Action<RdpEndReason, string?>? Ended { add { } remove { } }
+    public event Action<RdpEndReason, RdpError?>? Ended { add { } remove { } }
 
     public event Action<string?>? RemoteClipboardText { add { } remove { } }
 

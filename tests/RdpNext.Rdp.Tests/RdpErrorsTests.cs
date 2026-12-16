@@ -14,6 +14,14 @@ public class RdpErrorsTests
     public void OtherConnectErrorIsConnectFailed() =>
         Assert.Equal(RdpEndReason.ConnectFailed, RdpErrors.Classify(0x00020006u, 0, wasConnected: false));
 
+    // Sunucunun bildirdiği sebep genel hatanın önüne geçer.
+    [Theory]
+    [InlineData(0x0002000Du, 0x00u, 0x0002000Du)]
+    [InlineData(0x0002000Du, 0xFFFFFFFFu, 0x0002000Du)]
+    [InlineData(0x0002000Du, 0x102u, 0x00010102u)]
+    public void ServerReasonIsMoreSpecific(uint lastError, uint errorInfo, uint expected) =>
+        Assert.Equal(expected, RdpErrors.MostSpecific(lastError, errorInfo));
+
     [Theory]
     [InlineData(0x0Cu)] // kullanıcı Windows'ta sign out
     [InlineData(0x0Bu)] // kullanıcı Windows'ta disconnect
