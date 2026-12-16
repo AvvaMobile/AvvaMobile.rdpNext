@@ -91,10 +91,16 @@ public sealed partial class SshTabViewModel : ConnectionTabViewModel
     private void Start(string username, string? secret)
     {
         Session?.Dispose();
+        Session = null;
+        _lastSignIn = (username, secret);
+        ThroughVpn(proxyPort => StartSession(username, secret, proxyPort));
+    }
+
+    private void StartSession(string username, string? secret, int? proxyPort)
+    {
         var session = _newSession!();
         Session = session;
         State = SessionState.Connecting;
-        _lastSignIn = (username, secret);
         session.VerifyHostKey = key => AskHostKey(session, key);
         session.Connected += () => OnUi(session, OnConnected);
         session.Ended += (reason, _) => OnUi(session, () => Ended(reason));
@@ -128,7 +134,7 @@ public sealed partial class SshTabViewModel : ConnectionTabViewModel
         // Anahtar modunda yol boş olsa da "" gider; oturum şifreye düşmez, anahtar kullanılamadı der.
         session.Start(new SshConnectOptions(server.Host, server.Port, username,
             IsKeyAuth ? null : secret, IsKeyAuth ? server.KeyFile ?? "" : null, IsKeyAuth ? secret : null, _size.Columns, _size.Rows,
-            server.HostKeyType));
+            server.HostKeyType, proxyPort));
     }
 
     // Bağlanırken terminal boyutu değiştiyse sunucuya şimdiki boyut bildirilir.

@@ -37,6 +37,26 @@ public sealed class Server : Node
     // Kullanıcının "güven" dediği sertifikanın parmak izi; aynısı gelirse sorulmaz.
     public string? CertificateFingerprint { get; set; }
 
+    // Bağlanmadan önce açılacak FortiGate VPN'i ("sunucu:port"); null ise doğrudan bağlanılır.
+    public string? Vpn { get; set; }
+
+    public VpnAuth VpnAuth { get; set; } = VpnAuth.Sso;
+
+    // Yalnız parolayla girişte dolu.
+    public string? VpnUsername { get; set; }
+
+    // VPN parolasının gizli bilgi yuvası; sunucu şifresininkinden (Id) ayrıdır ve ondan türetilir.
+    [JsonIgnore]
+    public Guid VpnSecretId
+    {
+        get
+        {
+            var bytes = Id.ToByteArray();
+            bytes[15] ^= 0xFF;
+            return new Guid(bytes);
+        }
+    }
+
     public SshAuth Auth { get; set; } = SshAuth.Password;
 
     // Özel anahtar dosyasının yolu; dosyanın kendisi kopyalanmaz.
@@ -60,6 +80,9 @@ public sealed class Server : Node
         Color = Color,
         Screen = Screen,
         ShowInfoOverlay = ShowInfoOverlay,
+        Vpn = Vpn,
+        VpnAuth = VpnAuth,
+        VpnUsername = VpnUsername,
         Auth = Auth,
         KeyFile = KeyFile,
     };

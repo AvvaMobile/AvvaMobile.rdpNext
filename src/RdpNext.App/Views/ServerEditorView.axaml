@@ -12,9 +12,10 @@
       <StackPanel Orientation="Horizontal">
         <RadioButton Classes="subtab" Content="{x:Static s:Strings.General}" IsChecked="{Binding ShowGeneral}" />
         <RadioButton x:Name="AdvancedTab" Classes="subtab" Content="{x:Static s:Strings.Advanced}" IsChecked="{Binding ShowAdvanced}" IsEnabled="{Binding IsRdp}" />
+        <RadioButton x:Name="VpnTab" Classes="subtab" Content="{x:Static s:Strings.Vpn}" IsChecked="{Binding ShowVpn}" IsVisible="{Binding IsVpnSupported}" />
       </StackPanel>
     </Border>
-    <!-- İki sekme aynı formda; altta her iki sekmede de görünen tek Save her şeyi kaydeder. -->
+    <!-- Sekmeler aynı formda; altta her sekmede görünen tek Save her şeyi kaydeder. -->
     <ScrollViewer>
       <Grid>
         <Grid.ColumnDefinitions>
@@ -161,6 +162,40 @@
             </StackPanel>
           </Grid>
           <CheckBox x:Name="InfoOverlayBox" Content="{x:Static s:Strings.ShowInfoOverlay}" IsChecked="{Binding ShowInfoOverlay}" />
+        </StackPanel>
+        <StackPanel Spacing="24" IsVisible="{Binding ShowVpn}">
+          <Grid ColumnDefinitions="*,30,*">
+            <StackPanel>
+              <TextBlock Classes="label" Text="{x:Static s:Strings.VpnAddress}" />
+              <TextBox x:Name="VpnBox" Classes="field" Text="{Binding Vpn}" PlaceholderText="vpn.example.com:443" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Classes="label" Text="{x:Static s:Strings.SignInMethod}" />
+              <Border Classes="segmented">
+                <UniformGrid Columns="2">
+                  <RadioButton x:Name="VpnSso" Classes="segment" Content="{x:Static s:Strings.Sso}" IsChecked="{Binding IsVpnSso}" />
+                  <RadioButton x:Name="VpnPassword" Classes="segment" Content="{x:Static s:Strings.Password}" IsChecked="{Binding IsVpnPassword}" />
+                </UniformGrid>
+              </Border>
+            </StackPanel>
+          </Grid>
+          <Grid x:Name="VpnSignInBox" ColumnDefinitions="*,30,*" IsVisible="{Binding IsVpnPassword}">
+            <StackPanel>
+              <TextBlock Classes="label" Text="{x:Static s:Strings.User}" />
+              <TextBox Classes="field" Text="{Binding VpnUsername}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Classes="label" Text="{x:Static s:Strings.Password}" />
+              <TextBox Classes="field" Text="{Binding VpnPassword}" PasswordChar="•" RevealPassword="{Binding IsVpnPasswordVisible}">
+                <TextBox.InnerRightContent>
+                  <ToggleButton Classes="eye" IsChecked="{Binding IsVpnPasswordVisible}">
+                    <Path Data="{StaticResource EyeIcon}" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6"
+                          Width="16" Height="16" Stretch="Uniform" />
+                  </ToggleButton>
+                </TextBox.InnerRightContent>
+              </TextBox>
+            </StackPanel>
+          </Grid>
         </StackPanel>
           <Button x:Name="SaveButton" Classes="primary" HorizontalAlignment="Left" Margin="0,6,0,0"
                   Content="{x:Static s:Strings.Save}" Command="{Binding SaveCommand}" />

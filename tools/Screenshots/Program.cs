@@ -39,6 +39,7 @@ public static class Program
                 Shoot(Path.Combine(output, $"main-{suffix}.png"), theme, MainScreen);
                 Shoot(Path.Combine(output, $"ssh-{suffix}.png"), theme, SshTerminal);
                 Shoot(Path.Combine(output, $"editor-{suffix}.png"), theme, Editor);
+                Shoot(Path.Combine(output, $"vpn-{suffix}.png"), theme, Vpn);
                 Shoot(Path.Combine(output, $"import-{suffix}.png"), theme, Import);
                 Shoot(Path.Combine(output, $"search-{suffix}.png"), theme, Search);
                 Shoot(Path.Combine(output, $"certificate-{suffix}.png"), theme, Certificate);
@@ -155,6 +156,16 @@ public static class Program
         demo.Connect("web-01");
         demo.Vm.Tree.Selected = demo.Server("sql-01");
         demo.Vm.EditServer(demo.Server("sql-01"));
+    }
+
+    private static void Vpn(Demo demo)
+    {
+        demo.Connect("sql-01");
+        demo.Vm.EditServer(demo.Server("acme-dc01"));
+        var editor = (ServerEditorViewModel)demo.Vm.Sessions.Selected!;
+        editor.Vpn = "vpn.acme.example.com:8443";
+        editor.ShowVpn = true;
+        Settle();
     }
 
     private static void Import(Demo demo)

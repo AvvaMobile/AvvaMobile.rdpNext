@@ -29,6 +29,11 @@ public sealed partial class ServerEditorViewModel : TabViewModel
             _os = existing.Os;
             _auth = existing.Auth;
             _keyFile = existing.KeyFile ?? "";
+            _vpn = existing.Vpn ?? "";
+            _vpnAuth = existing.VpnAuth;
+            _vpnUsername = existing.VpnUsername ?? "";
+            if (existing.VpnAuth == VpnAuth.Password)
+                _vpnPassword = _savedVpnPassword = owner.Secrets.GetPassword(existing.VpnSecretId) ?? "";
             _screen = existing.Screen;
             _showInfoOverlay = existing.ShowInfoOverlay;
             folder = existing.Parent;
@@ -47,6 +52,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
 
     // Anahtar zincirine yalnız şifre değiştiyse yazılır.
     private string _savedPassword = "";
+    private string _savedVpnPassword = "";
 
     [ObservableProperty]
     private IReadOnlyList<FolderOption> _folders;
@@ -79,16 +85,77 @@ public sealed partial class ServerEditorViewModel : TabViewModel
     [NotifyPropertyChangedFor(nameof(ShowDomainSource))]
     private string _domain = "";
 
-    // Alt sekme: Genel ya da Gelişmiş.
+    // Alt sekme: Genel, Gelişmiş ya da VPN.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowGeneral))]
     private bool _showAdvanced;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGeneral))]
+    private bool _showVpn;
+
     public bool ShowGeneral
     {
-        get => !ShowAdvanced;
-        set => ShowAdvanced = !value;
+        get => !ShowAdvanced && !ShowVpn;
+        set
+        {
+            if (value)
+                ShowAdvanced = ShowVpn = false;
+        }
     }
+
+    partial void OnShowAdvancedChanged(bool value)
+    {
+        if (value)
+            ShowVpn = false;
+    }
+
+    partial void OnShowVpnChanged(bool value)
+    {
+        if (value)
+            ShowAdvanced = false;
+    }
+
+    // VPN araçları şimdilik yalnız Mac'te var.
+    public bool IsVpnSupported => OperatingSystem.IsMacOS();
+
+    // FortiGate VPN adresi; boşsa VPN kullanılmaz.
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string _vpn = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVpnSso), nameof(IsVpnPassword))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private VpnAuth _vpnAuth = VpnAuth.Sso;
+
+    public bool IsVpnSso
+    {
+        get => VpnAuth == VpnAuth.Sso;
+        set { if (value) VpnAuth = VpnAuth.Sso; }
+    }
+
+    public bool IsVpnPassword
+    {
+        get => VpnAuth == VpnAuth.Password;
+        set { if (value) VpnAuth = VpnAuth.Password; }
+    }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string _vpnUsername = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string _vpnPassword = "";
+
+    [ObservableProperty]
+    private bool _isVpnPasswordVisible;
+
+    // VPN kullanılmıyorsa diğer alanlara bakılmaz; parolayla girişte ikisi de gerekir.
+    private bool IsVpnValid => string.IsNullOrWhiteSpace(Vpn)
+        || (VpnAddress.Normalize(Vpn) is not null
+            && (IsVpnSso || (!string.IsNullOrWhiteSpace(VpnUsername) && VpnPassword.Length > 0)));
 
     [ObservableProperty]
     private FolderOption _folder;
@@ -244,7 +311,8 @@ public sealed partial class ServerEditorViewModel : TabViewModel
     // Anahtarla girişte anahtar dosyası zorunlu; yoksa bağlanırken boş şifreyle denenirdi.
     private bool CanSave() =>
         !string.IsNullOrWhiteSpace(Host) && int.TryParse(Port, out var port) && port is >= 1 and <= 65535
-        && (!IsKeyAuth || !string.IsNullOrWhiteSpace(KeyFile));
+        && (!IsKeyAuth || !string.IsNullOrWhiteSpace(KeyFile))
+        && IsVpnValid;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
@@ -274,6 +342,13 @@ public sealed partial class ServerEditorViewModel : TabViewModel
         server.Domain = IsSsh ? null : Blank(Domain);
         server.Auth = IsSsh ? Auth : SshAuth.Password;
         server.KeyFile = IsKeyAuth ? Blank(KeyFile) : null;
+        server.Vpn = VpnAddress.Normalize(Vpn);
+        if (server.Vpn is null)
+            VpnAuth = VpnAuth.Sso;
+        if (IsVpnSso)
+            VpnUsername = VpnPassword = "";
+        server.VpnAuth = VpnAuth;
+        server.VpnUsername = Blank(VpnUsername);
 
         ServerNodeViewModel node;
         if (Existing is null)
@@ -299,8 +374,17 @@ public sealed partial class ServerEditorViewModel : TabViewModel
                 _owner.Secrets.SetPassword(server.Id, Password);
             _savedPassword = Password;
         }
+        if (VpnPassword != _savedVpnPassword)
+        {
+            if (VpnPassword.Length == 0)
+                _owner.Secrets.DeletePassword(server.VpnSecretId);
+            else
+                _owner.Secrets.SetPassword(server.VpnSecretId, VpnPassword);
+            _savedVpnPassword = VpnPassword;
+        }
 
         Name = server.Name;
+        Vpn = server.Vpn ?? "";
         TitleChanged();
         return node;
     }

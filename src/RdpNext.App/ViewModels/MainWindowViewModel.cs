@@ -8,14 +8,16 @@ using RdpNext.Core.Secrets;
 using RdpNext.Core.Storage;
 using RdpNext.Rdp;
 using RdpNext.Ssh;
+using RdpNext.Vpn;
 
 namespace RdpNext.App.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     public MainWindowViewModel(ConnectionStore store, ISecretStore secrets, IConfirmService? confirm = null, IFileDialogService? files = null, SettingsStore? settings = null,
-        Func<IRdpSession>? rdp = null, TimeProvider? time = null, Func<ISshSession>? ssh = null)
+        Func<IRdpSession>? rdp = null, TimeProvider? time = null, Func<ISshSession>? ssh = null, VpnService? vpn = null)
     {
+        _vpn = vpn ?? new VpnService(new FortiGateConnector(), new VpnSignInService());
         _rdp = rdp ?? (() => new RdpSession());
         _ssh = ssh ?? (() => new SshSession());
         _time = time ?? TimeProvider.System;
@@ -38,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly Func<IRdpSession> _rdp;
     private readonly Func<ISshSession> _ssh;
+    private readonly VpnService _vpn;
     private readonly TimeProvider _time;
     private ITimer? _toastTimer;
 
@@ -125,7 +128,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Sessions.CloseOthers(keep);
         Tree.Replace(root);
         foreach (var node in removed)
-            Secrets.DeletePassword(node.Id);
+            DeleteSecrets(node);
         Persist();
     }
 
@@ -172,6 +175,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var tab = Sessions.Open(server);
         if (existing is not null)
             return;
+        tab.Vpn = _vpn;
+        tab.VpnPassword = () => Secrets.GetPassword(server.Server.VpnSecretId);
         tab.CloseRequested += () => Sessions.Close(tab);
         tab.ServerChanged += Persist;
         tab.ReopenRequested += () => Connect(server);
@@ -186,8 +191,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var rdp = (SessionTabViewModel)tab;
         rdp.ClipboardTooLarge += () => ShowToast(Strings.Strings.TooLargeToCopy);
         rdp.Connect(_rdp, credentials, SessionAreaSize);
-        if (server.Server.Screen == ScreenMode.FullScreen)
+        if (server.Server.Screen != ScreenMode.FullScreen)
+            return;
+        // Tam ekran penceresi VPN giriş penceresinin üstünü örtmesin diye VPN'den sonra açılır.
+        if (rdp.IsOpeningVpn)
+            rdp.VpnOpened += DetachOnce;
+        else
             Sessions.Detach(rdp);
+
+        void DetachOnce()
+        {
+            rdp.VpnOpened -= DetachOnce;
+            Sessions.Detach(rdp);
+        }
     }
 
     // Şifre sorusunda "Save" işaretliyse: kullanıcı ve domain sunucuya, şifre (sorulduysa) anahtar zincirine.
@@ -248,6 +264,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var copyNode = Tree.AddServer(copy, source.Parent == Tree.Root ? null : source.Parent);
         if (Secrets.GetPassword(source.Id) is { } password)
             Secrets.SetPassword(copy.Id, password);
+        if (source.VpnAuth == VpnAuth.Password && Secrets.GetPassword(source.VpnSecretId) is { } vpnPassword)
+            Secrets.SetPassword(copy.VpnSecretId, vpnPassword);
         Persist();
         EditServer(copyNode);
     }
@@ -265,9 +283,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var tab in Sessions.Tabs.Concat(Sessions.Windows).Where(t => TabNode(t) is { } n && removed.Contains(n)).ToList())
             Sessions.Close(tab);
         foreach (var model in removed)
-            Secrets.DeletePassword(model.Id);
+            DeleteSecrets(model);
         Tree.Remove(node);
         Persist();
+    }
+
+    private void DeleteSecrets(Node node)
+    {
+        Secrets.DeletePassword(node.Id);
+        if (node is Server { VpnAuth: VpnAuth.Password } server)
+            Secrets.DeletePassword(server.VpnSecretId);
     }
 
     private static IEnumerable<Node> Subtree(Node node) =>

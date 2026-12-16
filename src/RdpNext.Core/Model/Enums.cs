@@ -5,6 +5,9 @@ public enum Protocol { Rdp, Ssh }
 // SSH'de giriş yöntemi; RDP'de her zaman Password.
 public enum SshAuth { Password, Key }
 
+// FortiGate VPN'ine giriş yöntemi: web sayfası (SSO) ya da kullanıcı adı ve parola.
+public enum VpnAuth { Sso, Password }
+
 public enum ScreenMode { FitToWindow, FullScreen }
 
 public enum ServerColor { Blue, Teal, Orange, Violet, Green, Black }

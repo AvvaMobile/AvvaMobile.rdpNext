@@ -84,10 +84,16 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
     private void Start(string username, string password, string? domain)
     {
         Session?.Dispose();
+        Session = null;
+        _lastSignIn = (username, password, domain);
+        ThroughVpn(proxyPort => StartSession(username, password, domain, proxyPort));
+    }
+
+    private void StartSession(string username, string password, string? domain, int? proxyPort)
+    {
         var session = _newSession!();
         Session = session;
         State = SessionState.Connecting;
-        _lastSignIn = (username, password, domain);
         session.VerifyCertificate = certificate => AskCertificate(session, certificate);
         session.Connected += () => OnUi(session, OnConnected);
         session.Ended += (reason, error) => OnUi(session, () => Ended(reason, error));
@@ -97,7 +103,7 @@ public sealed partial class SessionTabViewModel : ConnectionTabViewModel
         session.RemoteClipboardFiles += files => OnUi(session, () => RemoteClipboardFiles?.Invoke(files));
         session.RemoteClipboardTooLarge += () => OnUi(session, () => ClipboardTooLarge?.Invoke());
         var (width, height) = _startedSize = RemoteSize(_size.Width, _size.Height);
-        session.Start(new RdpConnectOptions(Server.Host, Server.Server.Port, username, domain, password, width, height));
+        session.Start(new RdpConnectOptions(Server.Host, Server.Server.Port, username, domain, password, width, height, proxyPort));
     }
 
     // Bağlanırken görünüm boyutu değiştiyse sunucudan şimdiki boyut istenir.

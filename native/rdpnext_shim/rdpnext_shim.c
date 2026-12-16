@@ -783,6 +783,12 @@ uint32_t rn_connect(rdpContext* ctx, const rn_options* o)
 	rc->clipboard_dir = o->clipboard_dir && *o->clipboard_dir ? _strdup(o->clipboard_dir) : NULL;
 	freerdp_settings_set_string(s, FreeRDP_ServerHostname, o->host);
 	freerdp_settings_set_uint32(s, FreeRDP_ServerPort, (UINT32)o->port);
+	if (o->proxy_port)
+	{
+		freerdp_settings_set_uint32(s, FreeRDP_ProxyType, PROXY_TYPE_SOCKS);
+		freerdp_settings_set_string(s, FreeRDP_ProxyHostname, "127.0.0.1");
+		freerdp_settings_set_uint16(s, FreeRDP_ProxyPort, (UINT16)o->proxy_port);
+	}
 	freerdp_settings_set_string(s, FreeRDP_Username, o->username);
 	if (o->domain && *o->domain)
 		freerdp_settings_set_string(s, FreeRDP_Domain, o->domain);
