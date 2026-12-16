@@ -59,7 +59,7 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
     [ObservableProperty]
     private string _disconnectedTitle = Strings.Strings.ConnectionLost;
 
-    // Bağlanılamadıysa sebebin açıklaması ve teknik ayrıntısı (hata metni, adı, kodu); bilinmiyorsa null.
+    // Bağlanılamadıysa FreeRDP'nin hata metni, altında hata adı ve kodu; bilinmiyorsa null.
     [ObservableProperty]
     private string? _failureReason;
 

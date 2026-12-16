@@ -214,7 +214,7 @@
   <Style Selector="StackPanel.session-state > TextBlock">
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
-  <!-- Bağlantı hatasının açıklaması ve teknik ayrıntısı. -->
+  <!-- Bağlantı hatasının metni, adı ve kodu. -->
   <Style Selector="TextBlock.failure">
     <Setter Property="MaxWidth" Value="440" />
     <Setter Property="TextWrapping" Value="Wrap" />

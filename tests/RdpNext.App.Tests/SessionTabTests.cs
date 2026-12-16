@@ -152,7 +152,7 @@ public class SessionTabTests
         Assert.Equal("Connection lost", tab.DisconnectedTitle);
     }
 
-    // Bağlanılamayınca sebep, FreeRDP metni, hata adı ve kodu kartta görünür; sonraki kopmada eskisi kalmaz.
+    // Bağlanılamayınca FreeRDP metni, hata adı ve kodu kartta görünür; sonraki kopmada eskisi kalmaz.
     [AvaloniaFact]
     public void ConnectFailedShowsReasonAndCode()
     {
@@ -162,9 +162,8 @@ public class SessionTabTests
         _sessions[0].RaiseEnded(RdpEndReason.ConnectFailed, new RdpError(0x00020012, "ERRCONNECT_ACCOUNT_DISABLED", "The account is disabled."));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal($"We couldn't connect to {Server("web-01").Host} because your account has been disabled. "
-            + "Contact your network administrator for assistance.", tab.FailureReason);
-        Assert.Equal("The account is disabled.\nERRCONNECT_ACCOUNT_DISABLED\nError code: 0x00020012", tab.FailureDetail?.ReplaceLineEndings("\n"));
+        Assert.Equal("The account is disabled.", tab.FailureReason);
+        Assert.Equal("ERRCONNECT_ACCOUNT_DISABLED\nError code: 0x00020012", tab.FailureDetail);
 
         tab.ReconnectCommand.Execute(null);
         _sessions[1].RaiseConnected();
