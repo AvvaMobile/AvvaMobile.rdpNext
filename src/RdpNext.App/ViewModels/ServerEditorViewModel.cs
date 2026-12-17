@@ -32,7 +32,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
             _vpn = existing.Vpn ?? "";
             _vpnAuth = existing.VpnAuth;
             _vpnUsername = existing.VpnUsername ?? "";
-            if (existing.VpnAuth == VpnAuth.Password)
+            if (existing.Vpn is not null)
                 _vpnPassword = _savedVpnPassword = owner.Secrets.GetPassword(existing.VpnSecretId) ?? "";
             _screen = existing.Screen;
             _showInfoOverlay = existing.ShowInfoOverlay;
@@ -152,7 +152,7 @@ public sealed partial class ServerEditorViewModel : TabViewModel
     [ObservableProperty]
     private bool _isVpnPasswordVisible;
 
-    // VPN kullanılmıyorsa diğer alanlara bakılmaz; parolayla girişte ikisi de gerekir.
+    // VPN kullanılmıyorsa diğer alanlara bakılmaz; parolayla girişte ikisi de gerekir, SSO'da isteğe bağlıdır.
     private bool IsVpnValid => string.IsNullOrWhiteSpace(Vpn)
         || (VpnAddress.Normalize(Vpn) is not null
             && (IsVpnSso || (!string.IsNullOrWhiteSpace(VpnUsername) && VpnPassword.Length > 0)));
@@ -344,9 +344,10 @@ public sealed partial class ServerEditorViewModel : TabViewModel
         server.KeyFile = IsKeyAuth ? Blank(KeyFile) : null;
         server.Vpn = VpnAddress.Normalize(Vpn);
         if (server.Vpn is null)
+        {
             VpnAuth = VpnAuth.Sso;
-        if (IsVpnSso)
             VpnUsername = VpnPassword = "";
+        }
         server.VpnAuth = VpnAuth;
         server.VpnUsername = Blank(VpnUsername);
 

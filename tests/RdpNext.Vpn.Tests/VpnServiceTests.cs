@@ -105,7 +105,7 @@ public class VpnServiceTests
 
         public TaskCompletionSource Cancelled { get; } = new();
 
-        public async Task<string?> SignInAsync(string address, CancellationToken cancel)
+        public async Task<string?> SignInAsync(string address, VpnCredentials? prefill, CancellationToken cancel)
         {
             SignIns++;
             if (!Wait)

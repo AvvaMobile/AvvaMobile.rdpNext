@@ -264,7 +264,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var copyNode = Tree.AddServer(copy, source.Parent == Tree.Root ? null : source.Parent);
         if (Secrets.GetPassword(source.Id) is { } password)
             Secrets.SetPassword(copy.Id, password);
-        if (source.VpnAuth == VpnAuth.Password && Secrets.GetPassword(source.VpnSecretId) is { } vpnPassword)
+        if (source.Vpn is not null && Secrets.GetPassword(source.VpnSecretId) is { } vpnPassword)
             Secrets.SetPassword(copy.VpnSecretId, vpnPassword);
         Persist();
         EditServer(copyNode);
@@ -291,7 +291,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void DeleteSecrets(Node node)
     {
         Secrets.DeletePassword(node.Id);
-        if (node is Server { VpnAuth: VpnAuth.Password } server)
+        if (node is Server { Vpn: not null } server)
             Secrets.DeletePassword(server.VpnSecretId);
     }
 

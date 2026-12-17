@@ -43,8 +43,8 @@ public interface IVpnConnector
     Task<IVpnTunnel> ConnectAsync(string address, VpnCredentials credentials, CancellationToken cancel);
 }
 
-// Web giriş penceresi; kullanıcı vazgeçerse null.
+// Web giriş penceresi; kullanıcı vazgeçerse null. prefill sayfadaki kutulara yazılır, göndermeyi kullanıcı yapar.
 public interface IVpnSignIn
 {
-    Task<string?> SignInAsync(string address, CancellationToken cancel);
+    Task<string?> SignInAsync(string address, VpnCredentials? prefill, CancellationToken cancel);
 }

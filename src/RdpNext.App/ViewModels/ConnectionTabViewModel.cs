@@ -197,7 +197,9 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
         _vpnWait?.Cancel();
         _vpnWait = null;
         var address = Server.Server.Vpn;
-        var settings = (address, Server.Server.VpnAuth, Server.Server.VpnUsername);
+        var isSso = Server.Server.VpnAuth == VpnAuth.Sso;
+        // SSO'da kayıtlı kullanıcı yalnız sayfayı doldurur; değişmesi açık VPN'i bıraktırmaz.
+        var settings = (address, Server.Server.VpnAuth, isSso ? null : Server.Server.VpnUsername);
         if (settings != _vpnSettings || _vpnLease is { IsAlive: false })
             ReleaseVpn();
         if (address is null || _vpnLease is not null)
@@ -212,7 +214,7 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
         string? failure = null;
         try
         {
-            lease = Vpn is null ? throw new VpnException(VpnError.ToolsMissing) : await Vpn.AcquireAsync(address, VpnSignIn(), wait.Token);
+            lease = Vpn is null ? throw new VpnException(VpnError.ToolsMissing) : await Vpn.AcquireAsync(address, isSso ? null : VpnSignIn(), wait.Token, isSso ? VpnPrefill() : null);
             if (lease is null)
                 failure = Strings.Strings.VpnSignInCancelled;
         }
@@ -241,12 +243,13 @@ public abstract partial class ConnectionTabViewModel : TabViewModel
         VpnOpened?.Invoke();
     }
 
-    // SSO'da null; parolayla girişte bilgiler eksikse sunucuya hiç gidilmez.
-    private VpnCredentials? VpnSignIn() => Server.Server.VpnAuth == VpnAuth.Sso
-        ? null
-        : Server.Server.VpnUsername is { } username && VpnPassword?.Invoke() is { Length: > 0 } password
-            ? new VpnCredentials(username, password)
-            : throw new VpnException(VpnError.CredentialsMissing);
+    // Parolayla girişte bilgiler eksikse sunucuya hiç gidilmez.
+    private VpnCredentials VpnSignIn() => Server.Server.VpnUsername is { } username && VpnPassword?.Invoke() is { Length: > 0 } password
+        ? new VpnCredentials(username, password)
+        : throw new VpnException(VpnError.CredentialsMissing);
+
+    // SSO sayfasına yazılacak bilgiler; kayıtlı olmayan boş kalır.
+    private VpnCredentials VpnPrefill() => new(Server.Server.VpnUsername ?? "", VpnPassword?.Invoke() ?? "");
 
     private static string VpnFailure(VpnException e)
     {

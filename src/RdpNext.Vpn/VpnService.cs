@@ -24,7 +24,8 @@ public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
     private readonly Dictionary<(string Address, string? Username), Shared> _open = [];
 
     // credentials null ise web girişi (SSO) sorulur; kullanıcı vazgeçerse null döner. Bağlanılamazsa VpnException.
-    public async Task<IVpnLease?> AcquireAsync(string address, VpnCredentials? credentials, CancellationToken cancel)
+    // prefill yalnız web girişinde sayfayı doldurur; VPN paylaşımını etkilemez.
+    public async Task<IVpnLease?> AcquireAsync(string address, VpnCredentials? credentials, CancellationToken cancel, VpnCredentials? prefill = null)
     {
         var key = (address, credentials?.Username);
         Shared shared;
@@ -33,7 +34,7 @@ public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
             if (!_open.TryGetValue(key, out shared!) || IsDead(shared))
             {
                 shared = new Shared();
-                shared.Opening = OpenAsync(address, credentials, shared.Cancel.Token);
+                shared.Opening = OpenAsync(address, credentials, prefill, shared.Cancel.Token);
                 _open[key] = shared;
             }
             shared.Users++;
@@ -52,13 +53,13 @@ public sealed class VpnService(IVpnConnector connector, IVpnSignIn signIn)
         return null;
     }
 
-    private async Task<IVpnTunnel?> OpenAsync(string address, VpnCredentials? credentials, CancellationToken cancel)
+    private async Task<IVpnTunnel?> OpenAsync(string address, VpnCredentials? credentials, VpnCredentials? prefill, CancellationToken cancel)
     {
         // Giriş penceresi kilit bırakıldıktan sonra açılır.
         await Task.Yield();
         if (credentials is not null)
             return await connector.ConnectAsync(address, credentials, cancel);
-        return await signIn.SignInAsync(address, cancel) is { } id ? await connector.ConnectAsync(address, id, cancel) : null;
+        return await signIn.SignInAsync(address, prefill, cancel) is { } id ? await connector.ConnectAsync(address, id, cancel) : null;
     }
 
     private static bool IsDead(Shared shared) =>

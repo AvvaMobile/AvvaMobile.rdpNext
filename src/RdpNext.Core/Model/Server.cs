@@ -42,7 +42,7 @@ public sealed class Server : Node
 
     public VpnAuth VpnAuth { get; set; } = VpnAuth.Sso;
 
-    // Yalnız parolayla girişte dolu.
+    // Parolayla girişte zorunlu; SSO'da isteğe bağlı, giriş sayfasına yazılır.
     public string? VpnUsername { get; set; }
 
     // VPN parolasının gizli bilgi yuvası; sunucu şifresininkinden (Id) ayrıdır ve ondan türetilir.
