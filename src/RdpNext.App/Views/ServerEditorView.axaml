@@ -179,7 +179,7 @@
               </Border>
             </StackPanel>
           </Grid>
-          <Grid x:Name="VpnSignInBox" ColumnDefinitions="*,30,*" IsVisible="{Binding IsVpnPassword}">
+          <Grid x:Name="VpnSignInBox" ColumnDefinitions="*,30,*">
             <StackPanel>
               <TextBlock Classes="label" Text="{x:Static s:Strings.User}" />
               <TextBox Classes="field" Text="{Binding VpnUsername}" />

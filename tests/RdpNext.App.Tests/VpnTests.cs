@@ -172,10 +172,37 @@ public class VpnTests
         Assert.Equal(("ali", "vpn-pw"), (_vpn.Credentials!.Username, _vpn.Credentials.Password));
         Assert.Equal(0, _vpn.SignIns);
 
-        editor.IsVpnSso = true;
+        editor.Vpn = "";
         editor.SaveCommand.Execute(null);
         Assert.Null(node.Server.VpnUsername);
         Assert.Null(_vm.Secrets.GetPassword(node.Server.VpnSecretId));
+    }
+
+    // SSO'da bilgiler isteğe bağlıdır; kayıtlıysa giriş sayfasına verilir, web girişi yine sorulur.
+    [AvaloniaFact]
+    public void SsoCredentialsAreSavedAndPrefilled()
+    {
+        var node = Node("web");
+        _vm.EditServer(node);
+        var editor = Assert.IsType<ServerEditorViewModel>(_vm.Sessions.Selected);
+        Assert.True(editor.IsVpnSso);
+        Assert.True(editor.SaveCommand.CanExecute(null));
+        editor.VpnUsername = "ali@example.com";
+        editor.VpnPassword = "sso-pw";
+        editor.SaveCommand.Execute(null);
+
+        Assert.DoesNotContain("sso-pw", File.ReadAllText(_path));
+        _vm.Sessions.Close(editor);
+        _vm.EditServer(node);
+        editor = Assert.IsType<ServerEditorViewModel>(_vm.Sessions.Selected);
+        Assert.Equal(("ali@example.com", "sso-pw"), (editor.VpnUsername, editor.VpnPassword));
+
+        _vpn.SignIn.SetResult("1");
+        Connect("web");
+        Until(() => _rdp.Count == 1);
+        Assert.Equal(1, _vpn.SignIns);
+        Assert.Null(_vpn.Credentials);
+        Assert.Equal(("ali@example.com", "sso-pw"), (_vpn.Prefill!.Username, _vpn.Prefill.Password));
     }
 
     [AvaloniaFact]
@@ -204,9 +231,10 @@ public class VpnTests
 
         public bool IsAlive { get; private set; }
 
-        public async Task<string?> SignInAsync(string address, CancellationToken cancel)
+        public async Task<string?> SignInAsync(string address, VpnCredentials? prefill, CancellationToken cancel)
         {
             SignIns++;
+            Prefill = prefill;
             await using var _ = cancel.Register(() =>
             {
                 Cancelled = true;
@@ -216,6 +244,8 @@ public class VpnTests
         }
 
         public VpnCredentials? Credentials { get; private set; }
+
+        public VpnCredentials? Prefill { get; private set; }
 
         public Task<IVpnTunnel> ConnectAsync(string address, VpnCredentials credentials, CancellationToken cancel)
         {
